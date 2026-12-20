@@ -5,7 +5,8 @@ import json
 import sys
 from pathlib import Path
 
-from darkgossip.feeds import ingest_config\nfrom darkgossip.research import validate_research_ledger
+from darkgossip.feeds import ingest_config
+from darkgossip.research import validate_research_ledger
 from darkgossip.topics import rank_topics
 from darkgossip.validation import validate_story
 
@@ -41,8 +42,24 @@ def main() -> int:
     ranking = subparsers.add_parser("rank-topics", help="rank a topic queue using transparent signals")
     ranking.add_argument("queue", type=Path)
 
+    feeds = subparsers.add_parser("ingest-feeds", help="fetch reviewed HTTPS RSS/Atom feeds and deduplicate leads")
+    feeds.add_argument("config", type=Path)
+    feeds.add_argument("--output", type=Path, default=Path("data/feed_leads.json"))
+
     args = parser.parse_args()
-    data = load_json(args.package if args.command == "validate" else args.ledger if args.command == "validate-research" else args.queue)
+    if args.command == "ingest-feeds":
+        try:
+            records = ingest_config(str(args.config))
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(json.dumps(records, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        except (OSError, ValueError, json.JSONDecodeError) as exc:
+            print(f"Feed ingestion failed: {exc}", file=sys.stderr)
+            return 2
+        print(f"Saved {len(records)} unique unverified leads to {args.output}")
+        return 0
+
+    source = args.package if args.command == "validate" else args.ledger if args.command == "validate-research" else args.queue
+    data = load_json(source)
     if data is None:
         return 2
 
