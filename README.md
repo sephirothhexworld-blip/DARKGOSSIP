@@ -11,7 +11,7 @@ Development branch: `work/initial-pipeline`. Python 3.11+ foundation with no run
 ```bash
 PYTHONPATH=src python -m unittest discover -s tests -v
 PYTHONPATH=src python -m darkgossip.cli rank-topics examples/topic_queue.json
-PYTHONPATH=src python -m darkgossip.cli validate-research examples/research_ledger.example.json
+PYTHONPATH=src python -m darkgossip.cli validate-research examples/research_ledger.example.json\nPYTHONPATH=src python -m darkgossip.cli ingest-feeds path/to/feeds.json --output data/feed_leads.json
 PYTHONPATH=src python -m darkgossip.cli validate path/to/story.json
 ```
 
@@ -21,7 +21,7 @@ Research ledgers connect each claim to source IDs. Claims must be labelled `conf
 
 Story packages require `title`, `working_angle`, `script`, `sources`, and `visuals`. Each source needs `url`, `publisher`, `published_at`, and `claim_supported: true`. Each visual needs a documented `rights_basis`.
 
-## Target workflow
+## RSS/Atom lead intake\n\nConfigure reviewed public HTTPS RSS/Atom feeds in a JSON file based on `examples/feeds.example.json`, then run:\n\n```bash\nPYTHONPATH=src python -m darkgossip.cli ingest-feeds path/to/feeds.json --output data/feed_leads.json\n```\n\nThe reader supports RSS 2.0 and Atom, limits responses to 1 MB, uses a 15-second timeout, rejects redirects and non-public feed hosts, and deduplicates normalized article URLs. Each result retains its publisher, article URL, publication date when supplied, access time, feed URL, and a short summary. Missing dates remain blank. Results are explicitly marked `unverified_lead`: a feed entry is a discovery lead, not evidence that its claims are true. Review the publisher, open the original article, record supporting sources, seek responses to allegations, and complete human fact-checking before scripting or publication. Feed publishers' terms and robots/access policies must be respected; configure only feeds you are entitled to access.\n\n## Target workflow
 
 1. Topic intake and prioritisation.
 2. Research ledger with attributable sources and dated claims.

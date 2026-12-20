@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from darkgossip.research import validate_research_ledger
+from darkgossip.feeds import ingest_config\nfrom darkgossip.research import validate_research_ledger
 from darkgossip.topics import rank_topics
 from darkgossip.validation import validate_story
 
