@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 from darkgossip.media import (
     _paragraphs,
+    _scene_motion_filters,
     _srt_timestamp,
     _subtitle_chunks,
     _write_subtitles,
@@ -45,6 +46,15 @@ class MediaTests(unittest.TestCase):
             self.assertIn("00:00:00,000 --> 00:00:01,250", content)
             self.assertIn("00:00:01,250 --> 00:00:03,750", content)
             self.assertEqual(total, 3.75)
+
+    def test_scene_motion_filters_include_fade_slide_and_progress(self):
+        filters = _scene_motion_filters(2, Path("scene_02.txt"), 3.0, 7.5)
+        combined = "\\n".join(filters)
+        self.assertIn("SCENE 02", combined)
+        self.assertIn("alpha=", combined)
+        self.assertIn("max(0", combined)
+        self.assertIn("w='min(1740", combined)
+        self.assertIn("between(t\\\\,3.000\\\\,7.500)", combined)
 
     def test_requires_story_title_and_script(self):
         with self.assertRaises(ValueError):
