@@ -92,6 +92,33 @@ def _scene_heading(paragraph: str, limit: int = 72) -> str:
     return heading.replace("\n", " ")
 
 
+def _scene_motion_filters(index: int, scene_path: Path, start: float, end: float) -> list[str]:
+    """Build a subtle per-scene slide/fade and animated progress underline."""
+    start_expr = f"{start:.3f}"
+    end_expr = f"{end:.3f}"
+    alpha = (
+        f"if(lt(t\\,{start_expr}+0.45)\\,(t-{start_expr})/0.45\\,"
+        f"if(gt(t\\,{end_expr}-0.35)\\,({end_expr}-t)/0.35\\,1))"
+    )
+    slide = f"90+max(0\\,(0.45-(t-{start_expr}))*120)"
+    enable = f"between(t\\,{start_expr}\\,{end_expr})"
+    font_bold = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+    font_regular = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+    return [
+        "drawbox=x=90:y=455:"
+        f"w='min(1740\\,max(0\\,(t-{start_expr})*900))':h=5:"
+        f"color=0xF04F83@0.95:t=fill:enable='{enable}'",
+        "drawtext=fontfile=" + font_bold + ":"
+        f"text='SCENE {index:02}':fontcolor=0xF04F83:fontsize=25:"
+        f"x='{slide}':y=430:alpha='{alpha}':enable='{enable}'",
+        "drawtext=fontfile=" + font_regular + ":"
+        f"textfile={scene_path.name}:fontcolor=white:fontsize=38:"
+        f"x='{slide}':y=490:alpha='{alpha}':"
+        "box=1:boxcolor=0x111522@0.65:boxborderw=18:"
+        f"enable='{enable}'",
+    ]
+
+
 def render_media(story: dict[str, Any], output_dir: str | Path) -> dict[str, str]:
     """Render locally narrated, paragraph-based typographic scenes with audio-timed captions.
 
@@ -169,17 +196,7 @@ def render_media(story: dict[str, Any], output_dir: str | Path) -> dict[str, str
         end = cursor + scene_duration
         start_expr = f"{cursor:.3f}"
         end_expr = f"{end:.3f}"
-        filter_parts.append(
-            "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:"
-            f"text='SCENE {index:02}':fontcolor=0xF04F83:fontsize=25:"
-            f"x=90:y=430:enable='between(t\\,{start_expr}\\,{end_expr})'"
-        )
-        filter_parts.append(
-            "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf:"
-            f"textfile={scene_path.name}:fontcolor=white:fontsize=38:"
-            f"x=90:y=490:box=1:boxcolor=0x111522@0.65:boxborderw=18:"
-            f"enable='between(t\\,{start_expr}\\,{end_expr})'"
-        )
+        filter_parts.extend(_scene_motion_filters(index, scene_path, cursor, end))
         cursor = end
 
     filter_parts.append(
