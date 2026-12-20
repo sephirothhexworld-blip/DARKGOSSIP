@@ -9,6 +9,7 @@ from darkgossip.feeds import ingest_config
 from darkgossip.media import render_media
 from darkgossip.production import build_production_manifest
 from darkgossip.research import validate_research_ledger
+from darkgossip.scriptwriter import draft_script
 from darkgossip.topics import rank_topics
 from darkgossip.topic_builder import build_topic_queue_file
 from darkgossip.validation import validate_story
@@ -60,6 +61,10 @@ def main() -> int:
     production.add_argument("package", type=Path)
     production.add_argument("--output", type=Path, default=Path("data/production_manifest.json"))
 
+    draft = subparsers.add_parser("draft-script", help="draft a traceable narration script from a validated research ledger")
+    draft.add_argument("ledger", type=Path)
+    draft.add_argument("--output", type=Path, default=Path("data/script_draft.json"))
+
     media = subparsers.add_parser("render-media", help="render a local English narration WAV and captioned preview MP4")
     media.add_argument("package", type=Path)
     media.add_argument("--output-dir", type=Path, default=Path("data/media"))
@@ -83,6 +88,21 @@ def main() -> int:
             print(f"Feed ingestion failed: {exc}", file=sys.stderr)
             return 2
         print(f"Saved {len(records)} unique unverified leads to {args.output}")
+        return 0
+
+    if args.command == "draft-script":
+        ledger = load_json(args.ledger)
+        if ledger is None:
+            return 2
+        try:
+            result = draft_script(ledger)
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            print(f"Script drafting failed: {exc}", file=sys.stderr)
+            return 2
+        print(f"Saved review-required script draft to {args.output}")
+        print("Deterministic template only: no AI research, fact verification, upload, or publication was performed.")
         return 0
 
     if args.command == "render-media":
