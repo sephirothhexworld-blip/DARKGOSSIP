@@ -70,6 +70,12 @@ class ValidationTests(unittest.TestCase):
         ledger["claims"][0]["source_ids"] = ["MISSING"]
         self.assertTrue(any("unknown source" in x for x in validate_research_ledger(ledger)))
 
+    def test_malformed_claim_fields_return_issues_not_exceptions(self):
+        ledger = valid_ledger()
+        ledger["claims"][0]["type"] = ["unexpected"]
+        ledger["claims"][0]["source_ids"] = [{"not": "hashable"}]
+        self.assertTrue(validate_research_ledger(ledger))
+
 
 if __name__ == "__main__":
     unittest.main()
