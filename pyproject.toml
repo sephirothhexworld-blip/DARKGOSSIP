@@ -1,16 +1,9 @@
-[build-system]
-requires = []
-build-backend = "darkgossip.build_backend"
-
 [project]
 name = "darkgossip"
 version = "0.1.0"
 description = "Editorially controlled content pipeline for DARKGOSSIP"
 requires-python = ">=3.11"
 dependencies = []
-
-[project.scripts]
-darkgossip = "darkgossip.cli:main"
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
