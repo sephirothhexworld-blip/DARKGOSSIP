@@ -11,3 +11,7 @@ dist/
 coverage.xml
 htmlcov/
 .DS_Store
+
+# Local feed configuration and generated media/data
+feeds.json
+data/
