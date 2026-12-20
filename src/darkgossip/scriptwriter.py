@@ -73,7 +73,7 @@ def draft_script(ledger: dict[str, Any]) -> dict[str, Any]:
         block_type="closing",
     )
 
-    script = "\\n\\n".join(block["text"] for block in blocks)
+    script = "\n\n".join(block["text"] for block in blocks)
     return {
         "schema_version": 1,
         "story_id": ledger.get("story_id", ""),
