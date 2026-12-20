@@ -94,17 +94,17 @@ def render_media(story: dict[str, Any], output_dir: str | Path) -> dict[str, str
         [
             ffmpeg, "-y",
             "-f", "lavfi", "-i", "color=c=0x111522:s=1920x1080:r=30",
-            "-i", str(audio_path),
+            "-i", audio_path.name,
             "-vf",
             "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:"
-            "textfile=title.txt:fontcolor=white:fontsize=68:"
+            "textfile=title_path.name+":fontcolor=white:fontsize=68:"
             "x=(w-text_w)/2:y=(h-text_h)/2-100,"
-            "subtitles=captions.srt:force_style='FontName=DejaVu Sans,FontSize=24,"
+            "subtitles="+subtitles_path.name+":force_style='FontName=DejaVu Sans,FontSize=24,"
             "PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=2,"
             "Alignment=2,MarginV=70'",
             "-map", "0:v:0", "-map", "1:a:0",
             "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
-            "-c:a", "aac", "-b:a", "192k", "-shortest", str(video_path),
+            "-c:a", "aac", "-b:a", "192k", "-shortest", video_path.name,
         ],
         cwd=destination,
         check=True,
@@ -112,7 +112,8 @@ def render_media(story: dict[str, Any], output_dir: str | Path) -> dict[str, str
         text=True,
     )
     subprocess.run(
-        [ffmpeg, "-y", "-ss", "1", "-i", str(video_path), "-frames:v", "1", "-q:v", "2", str(thumbnail_path)],
+        [ffmpeg, "-y", "-ss", "1", "-i", video_path.name, "-frames:v", "1", "-q:v", "2", thumbnail_path.name],
+        cwd=destination,
         check=True,
         capture_output=True,
         text=True,
