@@ -63,7 +63,7 @@ Then render:
 PYTHONPATH=src python -m darkgossip.cli render-media path/to/story.json --output-dir data/media
 ```
 
-The renderer now creates one original typographic scene card per script paragraph, retains a consistent DARKGOSSIP identity, and generates caption timings from the measured duration of each synthesized speech segment instead of a fixed words-per-minute estimate. It uses no third-party footage or downloaded celebrity images; scene cards are text-led motion-graphics foundations. The espeak voice remains synthetic and robotic, and this is still a preview renderer rather than a finished documentary-style edit. Listen to the audio, inspect scene changes, thumbnail and captions, and correct editorial content before any use. The renderer does not upload or publish. Generated media under `data/` should remain local and must not be committed.
+The renderer creates one original typographic scene card per script paragraph, retains a consistent DARKGOSSIP identity, adds subtle per-scene slide/fade motion and an animated progress underline, and generates caption timings from the measured duration of each synthesized speech segment instead of a fixed words-per-minute estimate. It uses no third-party footage or downloaded celebrity images; scene cards are text-led motion-graphics foundations. The espeak voice remains synthetic and robotic, and this is still a preview renderer rather than a finished documentary-style edit. Listen to the audio, inspect scene changes, thumbnail and captions, and correct editorial content before any use. The renderer does not upload or publish. Generated media under `data/` should remain local and must not be committed.
 
 ## Private-first production handoff
 
