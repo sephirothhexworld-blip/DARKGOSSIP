@@ -96,12 +96,14 @@ def render_media(story: dict[str, Any], output_dir: str | Path) -> dict[str, str
             "-f", "lavfi", "-i", "color=c=0x111522:s=1920x1080:r=30",
             "-i", audio_path.name,
             "-vf",
-            "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:"
-            "textfile=title_path.name+":fontcolor=white:fontsize=68:"
-            "x=(w-text_w)/2:y=(h-text_h)/2-100,"
-            "subtitles="+subtitles_path.name+":force_style='FontName=DejaVu Sans,FontSize=24,"
-            "PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=2,"
-            "Alignment=2,MarginV=70'",
+            (
+                "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:"
+                f"textfile={"{title_path.name}"}:fontcolor=white:fontsize=68:"
+                "x=(w-text_w)/2:y=(h-text_h)/2-100,"
+                f"subtitles={"{subtitles_path.name}"}:force_style='FontName=DejaVu Sans,FontSize=24,"
+                "PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=2,"
+                "Alignment=2,MarginV=70'"
+            ),
             "-map", "0:v:0", "-map", "1:a:0",
             "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
             "-c:a", "aac", "-b:a", "192k", "-shortest", video_path.name,
