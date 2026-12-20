@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from darkgossip.feeds import ingest_config
+from darkgossip.media import render_media
 from darkgossip.production import build_production_manifest
 from darkgossip.research import validate_research_ledger
 from darkgossip.topics import rank_topics
@@ -59,6 +60,10 @@ def main() -> int:
     production.add_argument("package", type=Path)
     production.add_argument("--output", type=Path, default=Path("data/production_manifest.json"))
 
+    media = subparsers.add_parser("render-media", help="render a local English narration WAV and captioned preview MP4")
+    media.add_argument("package", type=Path)
+    media.add_argument("--output-dir", type=Path, default=Path("data/media"))
+
     args = parser.parse_args()
     if args.command == "build-topic-queue":
         try:
@@ -78,6 +83,19 @@ def main() -> int:
             print(f"Feed ingestion failed: {exc}", file=sys.stderr)
             return 2
         print(f"Saved {len(records)} unique unverified leads to {args.output}")
+        return 0
+
+    if args.command == "render-media":
+        package = load_json(args.package)
+        if package is None:
+            return 2
+        try:
+            outputs = render_media(package, args.output_dir)
+        except (OSError, ValueError, RuntimeError) as exc:
+            print(f"Media rendering failed: {exc}", file=sys.stderr)
+            return 2
+        print(json.dumps(outputs, ensure_ascii=False, indent=2))
+        print("Preview only: no upload, scheduling, or publication was performed.")
         return 0
 
     if args.command == "build-production-manifest":
