@@ -4,7 +4,7 @@ Zero-additional-cost foundation for an English-language entertainment news chann
 
 ## Status
 
-Development branch: `work/initial-pipeline`. Python 3.11+ foundation with no runtime third-party dependencies. Current scope: topic triage, RSS/Atom lead intake, research-ledger checks, and editorial package validation. Script generation, media production, upload, scheduling, and publishing are not implemented yet.
+Development branch: `work/initial-pipeline`. Python 3.11+ foundation with no runtime third-party dependencies. Current scope: topic triage, RSS/Atom lead intake, research-ledger checks, editorial package validation, private-first production manifests, and a local narration/video preview renderer. Automated script generation, YouTube upload, scheduling, and publishing are not implemented.
 
 ## Current commands
 
@@ -15,6 +15,7 @@ PYTHONPATH=src python -m darkgossip.cli validate-research examples/research_ledg
 PYTHONPATH=src python -m darkgossip.cli ingest-feeds path/to/feeds.json --output data/feed_leads.json
 PYTHONPATH=src python -m darkgossip.cli validate path/to/story.json
 PYTHONPATH=src python -m darkgossip.cli build-production-manifest path/to/story.json --output data/production_manifest.json
+PYTHONPATH=src python -m darkgossip.cli render-media path/to/story.json --output-dir data/media
 ```
 
 Topic queue scores use transparent 0-5 inputs: relevance, recency, source quality, audience interest, originality, and legal risk. The score is a triage aid, not a truth, legality, or publication decision. The sample topic is illustrative only.
@@ -43,6 +44,23 @@ The reader supports RSS 2.0 and Atom, limits responses to 1 MB, uses a 15-second
 6. Narration, editing, thumbnail, metadata, and export.
 7. Private/unlisted test upload only after explicit approval and API integration.
 8. Analytics review and iteration.
+
+## Local media preview
+
+Install free system tools in a Debian/Ubuntu Codespace:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core
+```
+
+Then render a local English synthetic narration, a dark title-card MP4 with approximate timed captions, and a JPEG thumbnail:
+
+```bash
+PYTHONPATH=src python -m darkgossip.cli render-media path/to/story.json --output-dir data/media
+```
+
+This is an initial preview renderer, not a finished editorial video: it uses a static original title card rather than third-party footage, and the espeak voice is synthetic and robotic. Caption timing is estimated. Listen to the audio, inspect the video and thumbnail, and correct captions before any use. The renderer does not upload or publish. Generated media under `data/` should remain local and must not be committed.
 
 ## Private-first production handoff
 
