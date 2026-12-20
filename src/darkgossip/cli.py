@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from darkgossip.feeds import ingest_config
+from darkgossip.production import build_production_manifest
 from darkgossip.research import validate_research_ledger
 from darkgossip.topics import rank_topics
 from darkgossip.topic_builder import build_topic_queue_file
@@ -51,6 +52,13 @@ def main() -> int:
     build_topics.add_argument("leads", type=Path)
     build_topics.add_argument("--output", type=Path, default=Path("data/topic_queue.json"))
 
+    production = subparsers.add_parser(
+        "build-production-manifest",
+        help="prepare a private-first production handoff (no media generation or upload)",
+    )
+    production.add_argument("package", type=Path)
+    production.add_argument("--output", type=Path, default=Path("data/production_manifest.json"))
+
     args = parser.parse_args()
     if args.command == "build-topic-queue":
         try:
@@ -65,11 +73,26 @@ def main() -> int:
         try:
             records = ingest_config(str(args.config))
             args.output.parent.mkdir(parents=True, exist_ok=True)
-            args.output.write_text(json.dumps(records, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            args.output.write_text(json.dumps(records, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
         except (OSError, ValueError, json.JSONDecodeError) as exc:
             print(f"Feed ingestion failed: {exc}", file=sys.stderr)
             return 2
         print(f"Saved {len(records)} unique unverified leads to {args.output}")
+        return 0
+
+    if args.command == "build-production-manifest":
+        package = load_json(args.package)
+        if package is None:
+            return 2
+        try:
+            manifest = build_production_manifest(package)
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        except (OSError, ValueError) as exc:
+            print(f"Production manifest build failed: {exc}", file=sys.stderr)
+            return 2
+        print(f"Saved private-first production manifest to {args.output}")
+        print("No narration audio, video, upload, or public schedule was created.")
         return 0
 
     source = args.package if args.command == "validate" else args.ledger if args.command == "validate-research" else args.queue
