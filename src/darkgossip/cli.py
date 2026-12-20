@@ -73,7 +73,7 @@ def main() -> int:
         try:
             records = ingest_config(str(args.config))
             args.output.parent.mkdir(parents=True, exist_ok=True)
-            args.output.write_text(json.dumps(records, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+            args.output.write_text(json.dumps(records, ensure_ascii=False, indent=2), encoding="utf-8")
         except (OSError, ValueError, json.JSONDecodeError) as exc:
             print(f"Feed ingestion failed: {exc}", file=sys.stderr)
             return 2
@@ -87,7 +87,7 @@ def main() -> int:
         try:
             manifest = build_production_manifest(package)
             args.output.parent.mkdir(parents=True, exist_ok=True)
-            args.output.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+            args.output.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
         except (OSError, ValueError) as exc:
             print(f"Production manifest build failed: {exc}", file=sys.stderr)
             return 2
