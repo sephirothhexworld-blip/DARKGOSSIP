@@ -54,7 +54,7 @@ class MediaTests(unittest.TestCase):
         self.assertIn("alpha=", combined)
         self.assertIn("max(0", combined)
         self.assertIn("w='min(1740", combined)
-        self.assertIn("between(t\\\\,3.000\\\\,7.500)", combined)
+        self.assertIn("between(t\\,3.000\\,7.500)", combined)
 
     def test_requires_story_title_and_script(self):
         with self.assertRaises(ValueError):
