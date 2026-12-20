@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 import shutil
 import subprocess
+import wave
 from pathlib import Path
 from typing import Any
 
@@ -17,12 +18,21 @@ def _require_tool(name: str) -> str:
     return path
 
 
+def _paragraphs(script: str) -> list[str]:
+    return [part.strip() for part in re.split(r"\n\s*\n", script.strip()) if part.strip()]
+
+
 def _subtitle_chunks(script: str, words_per_caption: int = 9) -> list[str]:
-    words = re.findall(r"\S+", script)
-    return [
-        " ".join(words[index:index + words_per_caption])
-        for index in range(0, len(words), words_per_caption)
-    ]
+    if words_per_caption < 1:
+        raise ValueError("words_per_caption must be positive")
+    chunks: list[str] = []
+    for paragraph in _paragraphs(script):
+        words = re.findall(r"\S+", paragraph)
+        chunks.extend(
+            " ".join(words[index:index + words_per_caption])
+            for index in range(0, len(words), words_per_caption)
+        )
+    return chunks
 
 
 def _srt_timestamp(seconds: float) -> str:
@@ -33,27 +43,60 @@ def _srt_timestamp(seconds: float) -> str:
     return f"{hours:02}:{minutes:02}:{secs:02},{millis:03}"
 
 
-def _write_subtitles(script: str, destination: Path, words_per_minute: int = 145) -> None:
-    chunks = _subtitle_chunks(script)
+def _write_timed_subtitles(chunks: list[str], durations: list[float], destination: Path) -> float:
+    if len(chunks) != len(durations):
+        raise ValueError("Caption and audio segment counts do not match")
     cursor = 0.0
-    blocks = []
-    for index, chunk in enumerate(chunks, start=1):
-        word_count = len(chunk.split())
-        duration = max(1.4, word_count * 60.0 / words_per_minute)
+    blocks: list[str] = []
+    for index, (chunk, duration) in enumerate(zip(chunks, durations), start=1):
         start = cursor
-        end = cursor + duration
+        cursor += duration
         blocks.append(
-            f"{index}\n{_srt_timestamp(start)} --> {_srt_timestamp(end)}\n{chunk}\n"
+            f"{index}\n{_srt_timestamp(start)} --> {_srt_timestamp(cursor)}\n{chunk}\n"
         )
-        cursor = end
     destination.write_text("\n".join(blocks), encoding="utf-8")
+    return cursor
+
+
+def _write_subtitles(script: str, destination: Path, words_per_minute: int = 145) -> None:
+    """Compatibility helper for callers that need estimated, non-render timings."""
+    chunks = _subtitle_chunks(script)
+    durations = [max(1.4, len(chunk.split()) * 60.0 / words_per_minute) for chunk in chunks]
+    _write_timed_subtitles(chunks, durations, destination)
+
+
+def _concat_wav_files(paths: list[Path], destination: Path) -> list[float]:
+    durations: list[float] = []
+    with wave.open(str(paths[0]), "rb") as first:
+        params = first.getparams()
+    with wave.open(str(destination), "wb") as output:
+        output.setparams(params)
+        for path in paths:
+            with wave.open(str(path), "rb") as segment:
+                if segment.getparams()[:3] != params[:3]:
+                    raise ValueError("Narration segments have incompatible WAV formats")
+                frames = segment.readframes(segment.getnframes())
+                output.writeframes(frames)
+                durations.append(segment.getnframes() / segment.getframerate())
+    return durations
+
+
+def _scene_heading(paragraph: str, limit: int = 72) -> str:
+    sentence = re.split(r"(?<=[.!?])\s+", paragraph.strip(), maxsplit=1)[0]
+    words = sentence.split()
+    heading = " ".join(words[:12])
+    if len(heading) > limit:
+        heading = heading[:limit - 1].rsplit(" ", 1)[0] + "…"
+    elif len(words) < len(sentence.split()):
+        heading += "…"
+    return heading.replace("\n", " ")
 
 
 def render_media(story: dict[str, Any], output_dir: str | Path) -> dict[str, str]:
-    """Create a local English narration WAV and captioned title-card MP4.
+    """Render locally narrated, paragraph-based typographic scenes with audio-timed captions.
 
-    This is a no-third-party-Python-dependency prototype. It uses espeak-ng
-    (or espeak) and FFmpeg installed on the host. It does not upload or publish.
+    Uses only espeak-ng/espeak, FFmpeg and the Python standard library.
+    No third-party footage is downloaded and nothing is uploaded or published.
     """
     if not isinstance(story, dict):
         raise ValueError("Story package must be a JSON object")
@@ -64,6 +107,10 @@ def render_media(story: dict[str, Any], output_dir: str | Path) -> dict[str, str
     if not isinstance(script, str) or not script.strip():
         raise ValueError("Story package needs a non-empty script")
 
+    paragraphs = _paragraphs(script)
+    if not paragraphs:
+        raise ValueError("Story package needs a non-empty script")
+    chunks = _subtitle_chunks(script)
     ffmpeg = _require_tool("ffmpeg")
     speech = shutil.which("espeak-ng") or shutil.which("espeak")
     if not speech:
@@ -71,6 +118,10 @@ def render_media(story: dict[str, Any], output_dir: str | Path) -> dict[str, str
             "Neither espeak-ng nor espeak was found. Install with: "
             "sudo apt-get update && sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core"
         )
+
+    font = Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
+    if not font.is_file():
+        raise RuntimeError("DejaVu Sans Bold font is missing. Install fonts-dejavu-core.")
 
     destination = Path(output_dir)
     destination.mkdir(parents=True, exist_ok=True)
@@ -81,32 +132,73 @@ def render_media(story: dict[str, Any], output_dir: str | Path) -> dict[str, str
     subtitles_path = destination / "captions.srt"
 
     title_path.write_text(title.strip().replace("\n", " "), encoding="utf-8")
-    _write_subtitles(script.strip(), subtitles_path)
+    chunk_paths: list[Path] = []
+    for index, chunk in enumerate(chunks, start=1):
+        chunk_path = destination / f"narration_{index:03}.wav"
+        subprocess.run(
+            [speech, "-v", "en-us", "-s", "150", "-w", str(chunk_path), "--stdin"],
+            input=chunk,
+            text=True,
+            check=True,
+            capture_output=True,
+        )
+        chunk_paths.append(chunk_path)
 
-    subprocess.run(
-        [speech, "-v", "en-us", "-s", "150", "-w", str(audio_path), "--stdin"],
-        input=script.strip(),
-        text=True,
-        check=True,
-        capture_output=True,
+    durations = _concat_wav_files(chunk_paths, audio_path)
+    total_duration = _write_timed_subtitles(chunks, durations, subtitles_path)
+
+    # Each source paragraph becomes its own timed editorial scene card.
+    scene_paths: list[Path] = []
+    cursor = 0.0
+    filter_parts = [
+        "drawbox=x=0:y=0:w=iw:h=12:color=0xC0265A:t=fill",
+        "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:"
+        "text='DARKGOSSIP':fontcolor=0xF04F83:fontsize=30:x=90:y=72",
+        f"drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:"
+        f"textfile={title_path.name}:fontcolor=white:fontsize=62:"
+        "x=(w-text_w)/2:y=250:box=1:boxcolor=0x111522@0.35:boxborderw=24",
+    ]
+    for index, paragraph in enumerate(paragraphs, start=1):
+        paragraph_chunks = _subtitle_chunks(paragraph)
+        scene_duration = sum(durations[len(scene_paths) * 0:0]) if False else 0.0
+        # Chunk durations are consumed in paragraph order.
+        chunk_offset = sum(len(_subtitle_chunks(item)) for item in paragraphs[:index - 1])
+        scene_duration = sum(durations[chunk_offset:chunk_offset + len(paragraph_chunks)])
+        scene_path = destination / f"scene_{index:02}.txt"
+        scene_path.write_text(_scene_heading(paragraph), encoding="utf-8")
+        scene_paths.append(scene_path)
+        end = cursor + scene_duration
+        start_expr = f"{cursor:.3f}"
+        end_expr = f"{end:.3f}"
+        filter_parts.append(
+            "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:"
+            f"text='SCENE {index:02}':fontcolor=0xF04F83:fontsize=25:"
+            f"x=90:y=430:enable='between(t\\,{start_expr}\\,{end_expr})'"
+        )
+        filter_parts.append(
+            "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf:"
+            f"textfile={scene_path.name}:fontcolor=white:fontsize=38:"
+            f"x=90:y=490:box=1:boxcolor=0x111522@0.65:boxborderw=18:"
+            f"enable='between(t\\,{start_expr}\\,{end_expr})'"
+        )
+        cursor = end
+
+    filter_parts.append(
+        f"subtitles={subtitles_path.name}:force_style='FontName=DejaVu Sans,FontSize=25,"
+        "PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=2,"
+        "Alignment=2,MarginV=72'"
     )
+    video_filter = ",".join(filter_parts)
     subprocess.run(
         [
             ffmpeg, "-y",
             "-f", "lavfi", "-i", "color=c=0x111522:s=1920x1080:r=30",
             "-i", audio_path.name,
-            "-vf",
-            (
-                "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:"
-                f"textfile={title_path.name}:fontcolor=white:fontsize=68:"
-                "x=(w-text_w)/2:y=(h-text_h)/2-100,"
-                f"subtitles={subtitles_path.name}:force_style='FontName=DejaVu Sans,FontSize=24,"
-                "PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=2,"
-                "Alignment=2,MarginV=70'"
-            ),
+            "-vf", video_filter,
             "-map", "0:v:0", "-map", "1:a:0",
             "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
-            "-c:a", "aac", "-b:a", "192k", "-shortest", video_path.name,
+            "-c:a", "aac", "-b:a", "192k", "-t", f"{total_duration:.3f}",
+            "-shortest", video_path.name,
         ],
         cwd=destination,
         check=True,
@@ -126,5 +218,7 @@ def render_media(story: dict[str, Any], output_dir: str | Path) -> dict[str, str
         "captions": str(subtitles_path),
         "thumbnail": str(thumbnail_path),
         "title_card_text": str(title_path),
+        "scene_count": str(len(paragraphs)),
+        "caption_timing": "measured_from_synthesized_audio_segments",
         "status": "local_preview_rendered_not_uploaded",
     }
