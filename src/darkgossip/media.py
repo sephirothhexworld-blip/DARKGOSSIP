@@ -98,9 +98,9 @@ def render_media(story: dict[str, Any], output_dir: str | Path) -> dict[str, str
             "-vf",
             (
                 "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:"
-                f"textfile={"{title_path.name}"}:fontcolor=white:fontsize=68:"
+                f"textfile={title_path.name}:fontcolor=white:fontsize=68:"
                 "x=(w-text_w)/2:y=(h-text_h)/2-100,"
-                f"subtitles={"{subtitles_path.name}"}:force_style='FontName=DejaVu Sans,FontSize=24,"
+                f"subtitles={subtitles_path.name}:force_style='FontName=DejaVu Sans,FontSize=24,"
                 "PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=2,"
                 "Alignment=2,MarginV=70'"
             ),
