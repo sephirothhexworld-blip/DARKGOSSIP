@@ -57,3 +57,14 @@ Initial planning target: two long-form videos and three Shorts per week, timezon
 ## Costs
 
 The foundation uses the Python standard library. Optional integrations will be assessed against existing/free tiers before adoption; no paid service or recurring cost is assumed.
+
+## Provisional topic queue
+
+After feed intake, run:
+
+```bash
+PYTHONPATH=src python -m darkgossip.cli build-topic-queue data/feed_leads.json --output data/topic_queue.json
+PYTHONPATH=src python -m darkgossip.cli rank-topics data/topic_queue.json
+```
+
+The builder groups similar headlines with a title-token similarity heuristic, removes duplicate article URLs, and preserves lead URLs and publisher names. Only recency is estimated from publication dates. Relevance, source quality, audience interest, originality, and legal risk remain neutral placeholders requiring human review. Every output is marked `candidate_unverified` and `review_required`. Similarity grouping can make mistakes, so inspect candidates and sources manually. The ranking score is triage only, never a truth, legal, or publication decision.
