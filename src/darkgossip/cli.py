@@ -8,6 +8,7 @@ from pathlib import Path
 from darkgossip.feeds import ingest_config
 from darkgossip.research import validate_research_ledger
 from darkgossip.topics import rank_topics
+from darkgossip.topic_builder import build_topic_queue_file
 from darkgossip.validation import validate_story
 
 
@@ -46,7 +47,20 @@ def main() -> int:
     feeds.add_argument("config", type=Path)
     feeds.add_argument("--output", type=Path, default=Path("data/feed_leads.json"))
 
+    build_topics = subparsers.add_parser("build-topic-queue", help="group feed leads into provisional topic candidates")
+    build_topics.add_argument("leads", type=Path)
+    build_topics.add_argument("--output", type=Path, default=Path("data/topic_queue.json"))
+
     args = parser.parse_args()
+    if args.command == "build-topic-queue":
+        try:
+            count = build_topic_queue_file(str(args.leads), str(args.output))
+        except (OSError, ValueError) as exc:
+            print(f"Topic queue build failed: {exc}", file=sys.stderr)
+            return 2
+        print(f"Saved {count} provisional topic candidates to {args.output}")
+        return 0
+
     if args.command == "ingest-feeds":
         try:
             records = ingest_config(str(args.config))
