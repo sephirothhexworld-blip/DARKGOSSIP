@@ -130,5 +130,5 @@ def build_topic_queue_file(input_path: str, output_path: str) -> int:
     topics = build_topic_queue(leads)
     output = Path(output_path)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(topics, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    output.write_text(json.dumps(topics, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return len(topics)
