@@ -41,17 +41,19 @@ def validate_research_ledger(ledger: dict[str, Any]) -> list[str]:
         if not claim.get("text"):
             issues.append(f"Claim {index} needs text")
         claim_type = claim.get("type")
-        if claim_type not in CLAIM_TYPES:
+        if not isinstance(claim_type, str) or claim_type not in CLAIM_TYPES:
             issues.append(f"Claim {index} type must be one of: {', '.join(sorted(CLAIM_TYPES))}")
         refs = claim.get("source_ids", [])
         if not isinstance(refs, list) or not refs:
             issues.append(f"Claim {index} needs at least one source_id")
         else:
             for source_id in refs:
-                if source_id not in source_ids:
+                if not isinstance(source_id, str) or source_id not in source_ids:
                     issues.append(f"Claim {index} references unknown source: {source_id}")
-        if claim_type == "allegation" and claim.get("response_status") not in RESPONSE_STATUSES - {"not_applicable"}:
-            issues.append(f"Allegation {index} needs response_status: sought, received, or no_response")
-        if claim_type == "analysis" and not claim.get("labelled_as_analysis"):
+        if claim_type == "allegation":
+            status = claim.get("response_status")
+            if not isinstance(status, str) or status not in {"sought", "received", "no_response"}:
+                issues.append(f"Allegation {index} needs response_status: sought, received, or no_response")
+        if claim_type == "analysis" and claim.get("labelled_as_analysis") is not True:
             issues.append(f"Analysis claim {index} must be explicitly labelled as analysis")
     return issues
