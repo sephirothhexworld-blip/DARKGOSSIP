@@ -85,10 +85,10 @@ def _scene_heading(paragraph: str, limit: int = 72) -> str:
     sentence = re.split(r"(?<=[.!?])\s+", paragraph.strip(), maxsplit=1)[0]
     words = sentence.split()
     heading = " ".join(words[:12])
+    if len(words) > 12:
+        heading += "…"
     if len(heading) > limit:
         heading = heading[:limit - 1].rsplit(" ", 1)[0] + "…"
-    elif len(words) < len(sentence.split()):
-        heading += "…"
     return heading.replace("\n", " ")
 
 
@@ -160,8 +160,7 @@ def render_media(story: dict[str, Any], output_dir: str | Path) -> dict[str, str
     ]
     for index, paragraph in enumerate(paragraphs, start=1):
         paragraph_chunks = _subtitle_chunks(paragraph)
-        scene_duration = sum(durations[len(scene_paths) * 0:0]) if False else 0.0
-        # Chunk durations are consumed in paragraph order.
+        # Chunk durations are consumed in scene order.
         chunk_offset = sum(len(_subtitle_chunks(item)) for item in paragraphs[:index - 1])
         scene_duration = sum(durations[chunk_offset:chunk_offset + len(paragraph_chunks)])
         scene_path = destination / f"scene_{index:02}.txt"
