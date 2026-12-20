@@ -12,6 +12,7 @@ Development branch: `work/initial-pipeline`. Python 3.11+ foundation with no run
 PYTHONPATH=src python -m unittest discover -s tests -v
 PYTHONPATH=src python -m darkgossip.cli rank-topics examples/topic_queue.json
 PYTHONPATH=src python -m darkgossip.cli validate-research examples/research_ledger.example.json
+PYTHONPATH=src python -m darkgossip.cli draft-script examples/research_ledger.example.json --output data/script_draft.json
 PYTHONPATH=src python -m darkgossip.cli ingest-feeds path/to/feeds.json --output data/feed_leads.json
 PYTHONPATH=src python -m darkgossip.cli validate path/to/story.json
 PYTHONPATH=src python -m darkgossip.cli build-production-manifest path/to/story.json --output data/production_manifest.json
@@ -20,7 +21,7 @@ PYTHONPATH=src python -m darkgossip.cli render-media path/to/story.json --output
 
 Topic queue scores use transparent 0-5 inputs: relevance, recency, source quality, audience interest, originality, and legal risk. The score is a triage aid, not a truth, legality, or publication decision. The sample topic is illustrative only.
 
-Research ledgers connect each claim to source IDs. Claims must be labelled `confirmed_fact`, `allegation`, `response`, or `analysis`. Allegations require response tracking (`sought`, `received`, or `no_response`); analysis must be explicitly labelled. Passing these checks confirms structure and traceability only, not that a claim is true.
+The `draft-script` command creates a conservative narration draft from a valid research ledger. It preserves claim wording, attributes claims to listed publishers, marks allegations and analysis distinctly, and retains source IDs for every generated block. This is deterministic templating, not an AI writer, research agent, or fact-checker. The output is explicitly marked for human editorial review and is not approved for publication.\n\nResearch ledgers connect each claim to source IDs. Claims must be labelled `confirmed_fact`, `allegation`, `response`, or `analysis`. Allegations require response tracking (`sought`, `received`, or `no_response`); analysis must be explicitly labelled. Passing these checks confirms structure and traceability only, not that a claim is true.
 
 Story packages require `title`, `working_angle`, `script`, `sources`, and `visuals`. Each source needs `url`, `publisher`, `published_at`, and `claim_supported: true`. Each visual needs a documented `rights_basis`.
 
@@ -38,7 +39,7 @@ The reader supports RSS 2.0 and Atom, limits responses to 1 MB, uses a 15-second
 
 1. Topic intake and prioritisation.
 2. Research ledger with attributable sources and dated claims.
-3. Script drafting that distinguishes confirmed facts, allegations, responses, and uncertainty.
+3. Script drafting from a validated ledger (currently deterministic templates that preserve claim wording and source IDs; human review required).
 4. Human fact-check and editorial/legal review.
 5. Visual asset manifest documenting rights for every asset.
 6. Narration, editing, thumbnail, metadata, and export.
