@@ -13,6 +13,7 @@ from darkgossip.scriptwriter import draft_script
 from darkgossip.topics import rank_topics
 from darkgossip.topic_builder import build_topic_queue_file
 from darkgossip.validation import validate_story
+from darkgossip.youtube import credentials_from_env, upload_private_video
 
 
 def load_json(path: Path):
@@ -69,6 +70,11 @@ def main() -> int:
     media.add_argument("package", type=Path)
     media.add_argument("--output-dir", type=Path, default=Path("data/media"))
 
+    yt_upload = subparsers.add_parser("youtube-upload-private", help="upload one MP4 as PRIVATE and verify its privacy status")
+    yt_upload.add_argument("video", type=Path)
+    yt_upload.add_argument("--title", required=True)
+    yt_upload.add_argument("--description", required=True)
+
     args = parser.parse_args()
     if args.command == "build-topic-queue":
         try:
@@ -103,6 +109,17 @@ def main() -> int:
             return 2
         print(f"Saved review-required script draft to {args.output}")
         print("Deterministic template only: no AI research, fact verification, upload, or publication was performed.")
+        return 0
+
+    if args.command == "youtube-upload-private":
+        try:
+            credentials = credentials_from_env()
+            result = upload_private_video(args.video, args.title, args.description, credentials)
+        except (OSError, ValueError, RuntimeError) as exc:
+            print(f"YouTube private upload failed: {exc}", file=sys.stderr)
+            return 2
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        print("PUBLICATION SAFETY: this command can only upload as PRIVATE; it cannot publish or schedule.")
         return 0
 
     if args.command == "render-media":
