@@ -106,7 +106,7 @@ pip install -e '.[youtube]'
 cp .env.example .env
 ```
 
-Create a Google Cloud project, enable YouTube Data API v3, and create OAuth 2.0 credentials for a Desktop app. Obtain a refresh token for the exact Google account/channel you intend to use, granting `https://www.googleapis.com/auth/youtube.upload`. Store the client ID, client secret, and refresh token in the local `.env`; do not paste them into chat or commit the file. In a bash Codespace, load them with `set -a; source .env; set +a`. If using OAuth Playground, configure it to use your own OAuth client credentials and verify the granted scope before storing the refresh token.
+Create a Google Cloud project, enable YouTube Data API v3, and create OAuth 2.0 credentials for a Desktop app. Obtain a refresh token for the exact Google account/channel you intend to use, granting both `https://www.googleapis.com/auth/youtube.upload` (upload) and `https://www.googleapis.com/auth/youtube.readonly` (verify the private upload). Store the client ID, client secret, and refresh token in the local `.env`; do not paste them into chat or commit the file. In a bash Codespace, load them with `set -a; source .env; set +a`. If using OAuth Playground, configure it to use your own OAuth client credentials and verify the granted scope before storing the refresh token.
 
 Run the first test with the reviewed preview file:
 
@@ -114,4 +114,4 @@ Run the first test with the reviewed preview file:
 PYTHONPATH=src python -m darkgossip.cli youtube-upload-private data/media/darkgossip_preview.mp4 --title 'DARKGOSSIP — Private Upload Test' --description 'Synthetic DARKGOSSIP pipeline test. Not a news report.'
 ```
 
-**Hard safety boundary:** this command hardcodes `privacyStatus=private`, disables subscriber notifications, and verifies the returned video's privacy status with `videos.list`. There is no public-upload flag, scheduling command, or automatic visibility change. A separate, explicit owner-approved step is required to make a video public. The upload command does not validate editorial truth, copyright, or final creative quality; this preview is synthetic and must not be presented as a real news report.
+**Hard safety boundary:** this command hardcodes `privacyStatus=private`, disables subscriber notifications, and verifies the returned video's privacy status with `videos.list`. There is no public-upload flag, scheduling command, or automatic visibility change. A separate, explicit owner-approved step is required to make a video public. Google also documents that uploads from unverified API projects are restricted to private viewing, so public publishing may require completing Google's YouTube API compliance/audit process. The upload command does not validate editorial truth, copyright, or final creative quality; this preview is synthetic and must not be presented as a real news report.
