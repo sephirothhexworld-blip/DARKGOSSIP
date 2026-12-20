@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 YOUTUBE_UPLOAD_SCOPE = "https://www.googleapis.com/auth/youtube.upload"
+YOUTUBE_READ_SCOPE = "https://www.googleapis.com/auth/youtube.readonly"
 TOKEN_URI = "https://oauth2.googleapis.com/token"
 
 def credentials_from_env():
@@ -16,7 +17,7 @@ def credentials_from_env():
         from google.oauth2.credentials import Credentials
     except ImportError as exc:
         raise RuntimeError("YouTube support is optional. Install it with: pip install -e '.[youtube]'") from exc
-    return Credentials(token=None, refresh_token=values[2], token_uri=TOKEN_URI, client_id=values[0], client_secret=values[1], scopes=[YOUTUBE_UPLOAD_SCOPE])
+    return Credentials(token=None, refresh_token=values[2], token_uri=TOKEN_URI, client_id=values[0], client_secret=values[1], scopes=[YOUTUBE_UPLOAD_SCOPE, YOUTUBE_READ_SCOPE])
 
 def validate_upload_input(video_path: str | Path, title: str, description: str) -> Path:
     path = Path(video_path).expanduser()
