@@ -4,7 +4,7 @@ Zero-additional-cost foundation for an English-language entertainment news chann
 
 ## Status
 
-Development branch: `work/initial-pipeline`. Python 3.11+ foundation with no runtime third-party dependencies. Current scope: topic triage, RSS/Atom lead intake, research-ledger checks, editorial package validation, private-first production manifests, and a local narration/video preview renderer. Automated script generation, YouTube upload, scheduling, and publishing are not implemented.
+Development branch: `work/initial-pipeline`. Python 3.11+ foundation with no runtime third-party dependencies. Current scope: topic triage, RSS/Atom lead intake, research-ledger checks, editorial package validation, private-first production manifests, and a local narration/video preview renderer. Automated research, YouTube upload, scheduling, and publishing are not implemented.
 
 ## Current commands
 
@@ -21,7 +21,9 @@ PYTHONPATH=src python -m darkgossip.cli render-media path/to/story.json --output
 
 Topic queue scores use transparent 0-5 inputs: relevance, recency, source quality, audience interest, originality, and legal risk. The score is a triage aid, not a truth, legality, or publication decision. The sample topic is illustrative only.
 
-The `draft-script` command creates a conservative narration draft from a valid research ledger. It preserves claim wording, attributes claims to listed publishers, marks allegations and analysis distinctly, and retains source IDs for every generated block. This is deterministic templating, not an AI writer, research agent, or fact-checker. The output is explicitly marked for human editorial review and is not approved for publication.\n\nResearch ledgers connect each claim to source IDs. Claims must be labelled `confirmed_fact`, `allegation`, `response`, or `analysis`. Allegations require response tracking (`sought`, `received`, or `no_response`); analysis must be explicitly labelled. Passing these checks confirms structure and traceability only, not that a claim is true.
+The `draft-script` command creates a conservative narration draft from a valid research ledger. It preserves claim wording, attributes claims to listed publishers, marks allegations and analysis distinctly, and retains source IDs for every generated block. This is deterministic templating, not an AI writer, research agent, or fact-checker. The output is explicitly marked for human editorial review and is not approved for publication.
+
+Research ledgers connect each claim to source IDs. Claims must be labelled `confirmed_fact`, `allegation`, `response`, or `analysis`. Allegations require response tracking (`sought`, `received`, or `no_response`); analysis must be explicitly labelled. Passing these checks confirms structure and traceability only, not that a claim is true.
 
 Story packages require `title`, `working_angle`, `script`, `sources`, and `visuals`. Each source needs `url`, `publisher`, `published_at`, and `claim_supported: true`. Each visual needs a documented `rights_basis`.
 
@@ -55,17 +57,17 @@ sudo apt-get update
 sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core
 ```
 
-Then render a local English synthetic narration, a dark title-card MP4 with approximate timed captions, and a JPEG thumbnail:
+Then render:
 
 ```bash
 PYTHONPATH=src python -m darkgossip.cli render-media path/to/story.json --output-dir data/media
 ```
 
-This is an initial preview renderer, not a finished editorial video: it uses a static original title card rather than third-party footage, and the espeak voice is synthetic and robotic. Caption timing is estimated. Listen to the audio, inspect the video and thumbnail, and correct captions before any use. The renderer does not upload or publish. Generated media under `data/` should remain local and must not be committed.
+The renderer now creates one original typographic scene card per script paragraph, retains a consistent DARKGOSSIP identity, and generates caption timings from the measured duration of each synthesized speech segment instead of a fixed words-per-minute estimate. It uses no third-party footage or downloaded celebrity images; scene cards are text-led motion-graphics foundations. The espeak voice remains synthetic and robotic, and this is still a preview renderer rather than a finished documentary-style edit. Listen to the audio, inspect scene changes, thumbnail and captions, and correct editorial content before any use. The renderer does not upload or publish. Generated media under `data/` should remain local and must not be committed.
 
 ## Private-first production handoff
 
-`build-production-manifest` prepares a machine-readable handoff from a story package. It carries the narration text and visual scene descriptions into a production manifest, but marks audio and video as not created. YouTube defaults are always `privacy_status: private`, `publish_at: null`, and `public_scheduling_enabled: false`, even if approval flags are present in the input. This command does not call a media service, create audio/video, upload, schedule, or publish. It is a staging contract for later integrations, not a completed production pipeline.
+`build-production-manifest` prepares a machine-readable handoff from a story package. It carries the narration text and visual scene descriptions into a production manifest, but marks audio and video as not created. YouTube defaults are always `privacy_status: private`, `publish_at: null`, and `public_scheduling_enabled: false`, even if approval flags are present in the input. This command does not call a media service, create audio/video, upload, schedule, or publish. It is a staging contract for later integrations.
 
 ## Release safeguards
 
