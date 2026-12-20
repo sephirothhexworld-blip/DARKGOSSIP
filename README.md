@@ -4,7 +4,7 @@ Zero-additional-cost foundation for an English-language entertainment news chann
 
 ## Status
 
-Development branch: `work/initial-pipeline`. Python 3.11+ foundation with no runtime third-party dependencies. Current scope: topic triage, RSS/Atom lead intake, research-ledger checks, editorial package validation, private-first production manifests, and a local narration/video preview renderer. Automated research, YouTube upload, scheduling, and publishing are not implemented.
+Development branch: `work/initial-pipeline`. Python 3.11+ foundation with no runtime third-party dependencies. Current scope: topic triage, RSS/Atom lead intake, research-ledger checks, editorial package validation, private-first production manifests, and a local narration/video preview renderer. Automated research, scheduling, and public publishing are not implemented. A guarded private-only YouTube upload command is available; it cannot publish publicly.
 
 ## Current commands
 
@@ -17,6 +17,7 @@ PYTHONPATH=src python -m darkgossip.cli ingest-feeds path/to/feeds.json --output
 PYTHONPATH=src python -m darkgossip.cli validate path/to/story.json
 PYTHONPATH=src python -m darkgossip.cli build-production-manifest path/to/story.json --output data/production_manifest.json
 PYTHONPATH=src python -m darkgossip.cli render-media path/to/story.json --output-dir data/media
+PYTHONPATH=src python -m darkgossip.cli youtube-upload-private data/media/darkgossip_preview.mp4 --title 'DARKGOSSIP — Private Upload Test' --description 'Synthetic DARKGOSSIP pipeline test. Not a news report.'
 ```
 
 Topic queue scores use transparent 0-5 inputs: relevance, recency, source quality, audience interest, originality, and legal risk. The score is a triage aid, not a truth, legality, or publication decision. The sample topic is illustrative only.
@@ -94,3 +95,23 @@ PYTHONPATH=src python -m darkgossip.cli rank-topics data/topic_queue.json
 ```
 
 The builder groups similar headlines with a title-token similarity heuristic, removes duplicate article URLs, and preserves lead URLs and publisher names. Only recency is estimated from publication dates. Relevance, source quality, audience interest, originality, and legal risk remain neutral placeholders requiring human review. Every output is marked `candidate_unverified` and `review_required`. Similarity grouping can make mistakes, so inspect candidates and sources manually. The ranking score is triage only, never a truth, legal, or publication decision.
+
+
+## YouTube private upload test
+
+Install the optional official YouTube Data API client:
+
+```bash
+pip install -e '.[youtube]'
+cp .env.example .env
+```
+
+Create a Google Cloud project, enable YouTube Data API v3, and create OAuth 2.0 credentials for a Desktop app. Obtain a refresh token for the exact Google account/channel you intend to use, granting `https://www.googleapis.com/auth/youtube.upload`. Store the client ID, client secret, and refresh token in the local `.env`; do not paste them into chat or commit the file. In a bash Codespace, load them with `set -a; source .env; set +a`. If using OAuth Playground, configure it to use your own OAuth client credentials and verify the granted scope before storing the refresh token.
+
+Run the first test with the reviewed preview file:
+
+```bash
+PYTHONPATH=src python -m darkgossip.cli youtube-upload-private data/media/darkgossip_preview.mp4 --title 'DARKGOSSIP — Private Upload Test' --description 'Synthetic DARKGOSSIP pipeline test. Not a news report.'
+```
+
+**Hard safety boundary:** this command hardcodes `privacyStatus=private`, disables subscriber notifications, and verifies the returned video's privacy status with `videos.list`. There is no public-upload flag, scheduling command, or automatic visibility change. A separate, explicit owner-approved step is required to make a video public. The upload command does not validate editorial truth, copyright, or final creative quality; this preview is synthetic and must not be presented as a real news report.
