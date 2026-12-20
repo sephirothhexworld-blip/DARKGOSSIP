@@ -76,6 +76,7 @@ def render_media(story: dict[str, Any], output_dir: str | Path) -> dict[str, str
     destination.mkdir(parents=True, exist_ok=True)
     audio_path = destination / "narration.wav"
     video_path = destination / "darkgossip_preview.mp4"
+    thumbnail_path = destination / "thumbnail.jpg"
     title_path = destination / "title.txt"
     subtitles_path = destination / "captions.srt"
 
@@ -92,7 +93,7 @@ def render_media(story: dict[str, Any], output_dir: str | Path) -> dict[str, str
     subprocess.run(
         [
             ffmpeg, "-y",
-            "-f", "lavfi", "-i", "color=c=#111522:s=1920x1080:r=30",
+            "-f", "lavfi", "-i", "color=c=0x111522:s=1920x1080:r=30",
             "-i", str(audio_path),
             "-vf",
             "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:"
@@ -110,10 +111,17 @@ def render_media(story: dict[str, Any], output_dir: str | Path) -> dict[str, str
         capture_output=True,
         text=True,
     )
+    subprocess.run(
+        [ffmpeg, "-y", "-ss", "1", "-i", str(video_path), "-frames:v", "1", "-q:v", "2", str(thumbnail_path)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
     return {
         "audio": str(audio_path),
         "video": str(video_path),
         "captions": str(subtitles_path),
+        "thumbnail": str(thumbnail_path),
         "title_card_text": str(title_path),
         "status": "local_preview_rendered_not_uploaded",
     }
