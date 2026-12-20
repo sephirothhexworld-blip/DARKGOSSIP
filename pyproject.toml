@@ -5,6 +5,12 @@ description = "Editorially controlled content pipeline for DARKGOSSIP"
 requires-python = ">=3.11"
 dependencies = []
 
+[project.optional-dependencies]
+youtube = [
+  "google-api-python-client>=2.150,<3",
+  "google-auth>=2.35,<3",
+]
+
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
