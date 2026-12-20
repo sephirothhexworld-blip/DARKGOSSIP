@@ -1,0 +1,28 @@
+{
+  "story_id": "replace-with-internal-id",
+  "sources": [
+    {
+      "id": "S1",
+      "url": "https://example.org/article",
+      "publisher": "Example Publisher",
+      "published_at": "2026-01-01",
+      "accessed_at": "2026-01-02",
+      "notes": "Describe what this source actually establishes."
+    }
+  ],
+  "claims": [
+    {
+      "text": "Replace with a narrowly worded, attributable claim.",
+      "type": "confirmed_fact",
+      "source_ids": ["S1"],
+      "notes": "Do not treat one source's assertion as independently verified fact."
+    },
+    {
+      "text": "Example allegation wording, not a real allegation.",
+      "type": "allegation",
+      "source_ids": ["S1"],
+      "response_status": "sought",
+      "notes": "Record outreach, response, and date separately."
+    }
+  ]
+}
