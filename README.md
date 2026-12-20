@@ -14,6 +14,7 @@ PYTHONPATH=src python -m darkgossip.cli rank-topics examples/topic_queue.json
 PYTHONPATH=src python -m darkgossip.cli validate-research examples/research_ledger.example.json
 PYTHONPATH=src python -m darkgossip.cli ingest-feeds path/to/feeds.json --output data/feed_leads.json
 PYTHONPATH=src python -m darkgossip.cli validate path/to/story.json
+PYTHONPATH=src python -m darkgossip.cli build-production-manifest path/to/story.json --output data/production_manifest.json
 ```
 
 Topic queue scores use transparent 0-5 inputs: relevance, recency, source quality, audience interest, originality, and legal risk. The score is a triage aid, not a truth, legality, or publication decision. The sample topic is illustrative only.
@@ -42,6 +43,10 @@ The reader supports RSS 2.0 and Atom, limits responses to 1 MB, uses a 15-second
 6. Narration, editing, thumbnail, metadata, and export.
 7. Private/unlisted test upload only after explicit approval and API integration.
 8. Analytics review and iteration.
+
+## Private-first production handoff
+
+`build-production-manifest` prepares a machine-readable handoff from a story package. It carries the narration text and visual scene descriptions into a production manifest, but marks audio and video as not created. YouTube defaults are always `privacy_status: private`, `publish_at: null`, and `public_scheduling_enabled: false`, even if approval flags are present in the input. This command does not call a media service, create audio/video, upload, schedule, or publish. It is a staging contract for later integrations, not a completed production pipeline.
 
 ## Release safeguards
 
